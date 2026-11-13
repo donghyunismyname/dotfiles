@@ -1,17 +1,31 @@
 ; Right-button controls. The script takes the right button over: a short press is passed on as a
 ; right-click, a drag that ends outside the window it began on drops that window there (DropPane),
 ; previewed while dragging, and any other drag runs a gesture (GESTURES). Buttons pressed while it is
-; held run their WHILE_RIGHT_HELD action instead of their own.
+; held run their WHILE_RIGHT_HELD action instead of their own. Over a RIGHT_NATIVE_APPS window the right
+; button is left alone, so the app gets a real press and release.
 
 right := {held: false, used: false, ctrl: false, x: 0, y: 0, hwnd: 0}  ; the current right press
 
 StartMouse() {
+    HotIf((*) => !IsRightNative())
     Hotkey("*RButton", OnRightDown)
+    HotIf((*) => right.held)  ; the release goes where the press went
     Hotkey("*RButton Up", OnRightUp)
-    HotIf((*) => right.held)
     for key, action in WHILE_RIGHT_HELD
         Hotkey("*" key, RunWhileRightHeld.Bind(action))
     HotIf()
+}
+
+IsRightNative() {
+    static apps := Map()
+    if !apps.Count {
+        apps.CaseSense := false
+        for exe in RIGHT_NATIVE_APPS
+            apps[exe] := true
+    }
+    MouseGetPos(, , &hwnd)
+    try return apps.Has(WinGetProcessName(hwnd))
+    return false
 }
 
 OnRightDown(*) {
