@@ -39,7 +39,7 @@
 ;                     or a window off the grid: the cell there. Both preview where every window will go
 ;   drag Right (gestures, on the window under the cursor): 8 directions, see GESTURES
 ;   hold Right, wheel down / up: Ctrl+Tab / Ctrl+Shift+Tab (next / previous tab)
-; None of the Right controls work over RIGHT_NATIVE_APPS windows, which get the right button as is.
+; None of the Right controls work over games, which get the right button as is.
 ; The active window also gets a colored border.
 
 ; ---- Config ----
@@ -57,7 +57,7 @@ WHILE_RIGHT_HELD := Map(  ; button pressed while Right is held -> action
     "WheelDown", () => WheelTab("{Tab}"),   ; next tab
     "WheelUp",   () => WheelTab("+{Tab}"),  ; previous tab
 )
-RIGHT_NATIVE_APPS := ["factorio.exe"]  ; apps that need the right button as is (held, dragged), e.g. games
+GAME_STORE_KEY := "HKCU\System\GameConfigStore\Children"  ; games Windows has seen run; Right is theirs
 GESTURE_PX := 80         ; a right-drag shorter than this is a plain right-click
 GESTURES := Map(          ; drag direction -> keys to send, or a function called with the window
     "N",  (hwnd) => (WinGetMinMax(hwnd) = 1 ? WinRestore(hwnd) : WinMaximize(hwnd), WinActivate(hwnd)),  ; maximize or restore, and focus

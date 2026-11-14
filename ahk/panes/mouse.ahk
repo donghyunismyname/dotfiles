@@ -1,13 +1,13 @@
 ; Right-button controls. The script takes the right button over: a short press is passed on as a
 ; right-click, a drag that ends outside the window it began on drops that window there (DropPane),
 ; previewed while dragging, and any other drag runs a gesture (GESTURES). Buttons pressed while it is
-; held run their WHILE_RIGHT_HELD action instead of their own. Over a RIGHT_NATIVE_APPS window the right
-; button is left alone, so the app gets a real press and release.
+; held run their WHILE_RIGHT_HELD action instead of their own. Over a game the right button is left
+; alone, so the game gets a real press and release.
 
 right := {held: false, used: false, ctrl: false, x: 0, y: 0, hwnd: 0}  ; the current right press
 
 StartMouse() {
-    HotIf((*) => !IsRightNative())
+    HotIf((*) => !IsOverGame())
     Hotkey("*RButton", OnRightDown)
     HotIf((*) => right.held)  ; the release goes where the press went
     Hotkey("*RButton Up", OnRightUp)
@@ -16,16 +16,20 @@ StartMouse() {
     HotIf()
 }
 
-IsRightNative() {
-    static apps := Map()
-    if !apps.Count {
-        apps.CaseSense := false
-        for exe in RIGHT_NATIVE_APPS
-            apps[exe] := true
-    }
+; Whether the window under the cursor is a game, by the games Windows has seen run (Game Bar's
+; GameConfigStore), windowed or fullscreen. Looked up once per window.
+IsOverGame() {
+    static games := Map()  ; hwnd -> whether it is a game
     MouseGetPos(, , &hwnd)
-    try return apps.Has(WinGetProcessName(hwnd))
-    return false
+    if !games.Has(hwnd) {
+        paths := Map(), paths.CaseSense := false
+        loop reg GAME_STORE_KEY, "K"
+            paths[RegRead(A_LoopRegKey "\" A_LoopRegName, "MatchedExeFullPath", "")] := true
+        try games[hwnd] := paths.Has(WinGetProcessPath(hwnd))
+        catch
+            games[hwnd] := false
+    }
+    return games[hwnd]
 }
 
 OnRightDown(*) {
