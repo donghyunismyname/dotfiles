@@ -1,40 +1,45 @@
 ; Rocker: with Right held, pressing Left shows every cell; dragging selects the pane between the cell
 ; where Left went down and the one under the cursor, on that monitor, and previews putting the window
 ; there. Releasing Left puts the window that was under the cursor when Right went down; releasing Right
-; first, or Esc, cancels. Driven by a timer and hotkeys, so no thread waits while selecting.
+; first, or Esc, cancels. Driven by a timer, so no thread waits while selecting.
 
 rocker := {active: false}  ; the selection in progress: {active, hwnd, grid, anchor, base, cells, pane}
 
-; The hotkeys have to exist before Left goes down, or the hook does not hand its release over.
+; The hotkeys have to exist before Left goes down, or the hook does not hand its release over. The release
+; is only swallowed (its press was): the timer ends the selection by the button's physical state, since a
+; quick click can be released before StartSelection has run.
 StartRocker() {
+    HotIf((*) => right.held || rocker.active)
+    Hotkey("*LButton Up", (*) => 0)
     HotIf((*) => rocker.active)
-    Hotkey("*LButton Up", (*) => EndSelection(right.held))
     Hotkey("*Esc", (*) => EndSelection(false))
     HotIf()
 }
 
 StartSelection() {
-    if !IsAppWindow(hwnd := right.hwnd)
+    if rocker.active || !IsAppWindow(hwnd := right.hwnd)
         return
     base := CurrentLayout()
     MouseGetPos(&x, &y)
     g := GridAt(base.grids, x, y)
     global rocker := {active: true, hwnd: hwnd, grid: g, anchor: CellAt(g, x, y), base: base, cells: ShowCells(base.grids), pane: ""}
-    FollowCursor()
     SetTimer(FollowCursor, POLL_MS)
+    FollowCursor()  ; after the timer is set, so a selection this ends also stops it
 }
 
 ; Selects the pane from the anchor to the cell under the cursor and previews putting the window there;
-; Right released first cancels.
+; Left released puts it, Right released first cancels.
 FollowCursor() {
     if !right.held
         return EndSelection(false)
     MouseGetPos(&x, &y)
     cell := CellAt(rocker.grid, x, y), p := Pane(rocker.grid, rocker.anchor.r1, rocker.anchor.c1, cell.r1, cell.c1)
-    if PaneKey(p) = PaneKey(rocker.pane)
-        return
-    rocker.pane := p, hwnd := rocker.hwnd
-    ShowMoves(Preview(rocker.base, (l) => Put(l, hwnd, p), hwnd))
+    if PaneKey(p) != PaneKey(rocker.pane) {
+        rocker.pane := p, hwnd := rocker.hwnd
+        ShowMoves(Preview(rocker.base, (l) => Put(l, hwnd, p), hwnd))
+    }
+    if !GetKeyState("LButton", "P")
+        EndSelection(true)
 }
 
 EndSelection(confirmed) {
