@@ -57,6 +57,9 @@ OnRightUp(*) {
     right.held := false
     if right.ctrl  ; held down by WheelTab
         right.ctrl := false, Send("{Ctrl up}")
+    ; A selection still going had Right released first, which cancels it; but Left going up in the
+    ; meantime, the two let go of together, still puts the window.
+    EndSelection(!GetKeyState("LButton", "P"))
     if right.used
         return
     SetTimer(PreviewDrop, 0), ShowMoves()
