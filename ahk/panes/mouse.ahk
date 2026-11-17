@@ -3,18 +3,36 @@
 ; previewed while dragging, and any other drag runs a gesture (GESTURES). Buttons pressed while it is
 ; held run their WHILE_RIGHT_HELD action instead of their own. Over a game the right button is left
 ; alone, so the game gets a real press and release.
+;
+; The hook decides each button event as it comes, but hotkey threads can start late: behind a Critical
+; thread such as Update, a press's thread may only run once the button is already up. So what the hook
+; decides by is recorded where it decides, in the press's HotIf (TakeRight), and the threads only do the
+; work.
 
-right := {held: false, used: false, ctrl: false, x: 0, y: 0, hwnd: 0}  ; the current right press
+right := {taken: false, used: false, ctrl: false, x: 0, y: 0, hwnd: 0}  ; the last right press
 
 StartMouse() {
-    HotIf((*) => !IsOverGame())
+    HotIf(TakeRight)
     Hotkey("*RButton", OnRightDown)
-    HotIf((*) => right.held)  ; the release goes where the press went
+    HotIf((*) => right.taken)  ; the release goes where the press went
     Hotkey("*RButton Up", OnRightUp)
+    HotIf((*) => RightHeld())
     for key, action in WHILE_RIGHT_HELD
         Hotkey("*" key, RunWhileRightHeld.Bind(action))
     HotIf()
 }
+
+; Whether the script takes a right press; if so, where it went down, recorded as the hook sees it.
+TakeRight(*) {
+    if right.taken := !IsOverGame() {
+        MouseGetPos(&x, &y, &hwnd)
+        right.used := false, right.x := x, right.y := y, right.hwnd := hwnd
+    }
+    return right.taken
+}
+
+; Whether Right is down on a press the script took.
+RightHeld() => right.taken && GetKeyState("RButton", "P")
 
 ; Whether the window under the cursor is a game, by the games Windows has seen run (Game Bar's
 ; GameConfigStore), windowed or fullscreen. Looked up once per window.
@@ -32,11 +50,7 @@ IsOverGame() {
     return games[hwnd]
 }
 
-OnRightDown(*) {
-    MouseGetPos(&x, &y, &hwnd)
-    right.held := true, right.used := false, right.x := x, right.y := y, right.hwnd := hwnd
-    SetTimer(PreviewDrop, POLL_MS)
-}
+OnRightDown(*) => SetTimer(PreviewDrop, POLL_MS)
 
 RunWhileRightHeld(action, *) {
     right.used := true  ; the release is then neither a right-click, a drop nor a gesture
@@ -44,7 +58,9 @@ RunWhileRightHeld(action, *) {
     action()
 }
 
+; Critical, so the release (OnRightUp) never lands between working out a preview and showing it.
 PreviewDrop() {
+    Critical
     MouseGetPos(&x, &y)
     try {
         if ReleaseKind(x, y) = "drop" && (base := CurrentLayout(), p := DropPane(base, right.hwnd, x, y))
@@ -54,7 +70,6 @@ PreviewDrop() {
 }
 
 OnRightUp(*) {
-    right.held := false
     if right.ctrl  ; held down by WheelTab
         right.ctrl := false, Send("{Ctrl up}")
     ; A selection still going had Right released first, which cancels it; but Left going up in the

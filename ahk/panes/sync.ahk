@@ -11,7 +11,7 @@ LoadLayout() {
     for hwnd in Windows()
         try {
             if IsObject(claims := ReadClaims(hwnd, grids))
-                wins[hwnd] := Win(hwnd, claims)
+                wins[hwnd] := Win(hwnd, claims), managed[hwnd] := true
         }
     return {grids: grids, wins: wins}
 }
@@ -108,11 +108,19 @@ WriteClaims(hwnd, claims) {
     loop old - claims.Length
         SetProp(hwnd, "panes.claim" (claims.Length + A_Index), 0)
     SetProp(hwnd, "panes.claims", claims.Length)
+    if claims.Length
+        managed[hwnd] := true
 }
 
 ClearClaims(hwnd) => WriteClaims(hwnd, [])
 
 IsManaged(hwnd) => GetProp(hwnd, "panes.claims") > 0
+
+; Windows seen with claims, so one destroyed, its properties gone with it, can still be told apart.
+managed := Map()
+
+; Whether the window, now destroyed, had claims; it is then forgotten.
+WasManaged(hwnd) => managed.Has(hwnd) && (managed.Delete(hwnd), true)
 
 GetProp(hwnd, name) => DllCall("GetProp", "ptr", hwnd, "str", name, "ptr")
 

@@ -13,16 +13,18 @@ rocker := {active: false}  ; the selection in progress: {active, hwnd, grid, anc
 ; release is taken while Right is held, not only while selecting: the hook decides when the button goes up,
 ; which can be before StartSelection has run.
 StartRocker() {
-    HotIf((*) => right.held || rocker.active)
+    HotIf((*) => RightHeld() || rocker.active)
     Hotkey("*LButton Up", (*) => EndSelection(true))
     HotIf((*) => rocker.active)
     Hotkey("*Esc", (*) => EndSelection(false))
     HotIf()
 }
 
+; Started late, behind another Critical thread, with either button already up, the selection is over
+; before it began, and nothing ends it.
 StartSelection() {
     Critical
-    if rocker.active || !IsAppWindow(hwnd := right.hwnd)
+    if rocker.active || !GetKeyState("LButton", "P") || !GetKeyState("RButton", "P") || !IsAppWindow(hwnd := right.hwnd)
         return
     base := CurrentLayout()
     MouseGetPos(&x, &y)

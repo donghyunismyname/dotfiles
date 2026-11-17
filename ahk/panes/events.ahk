@@ -10,7 +10,10 @@ IsOwn(hwnd) => A_TickCount - own.Get(hwnd, -OWN_CHANGE_MS) < OWN_CHANGE_MS
 StartEvents() {
     HookWinEvents([EVENT_SYSTEM_MINIMIZEEND], (event, hwnd, idObject) => IsOwn(hwnd) || Soon(() => Update((l) => GoHome(l, hwnd))))
     HookWinEvents([EVENT_SYSTEM_MINIMIZESTART], (event, hwnd, idObject) => IsOwn(hwnd) || SettleSoon())
-    HookWinEvents([EVENT_OBJECT_DESTROY], (event, hwnd, idObject) => idObject = OBJID_WINDOW && (own.Has(hwnd) && own.Delete(hwnd), SettleSoon()))
+    ; Only a window that had claims frees cells; any other (a tooltip, the script's own previews) would
+    ; just run a Critical Update for nothing.
+    HookWinEvents([EVENT_OBJECT_DESTROY], (event, hwnd, idObject) => idObject = OBJID_WINDOW
+        && (own.Has(hwnd) && own.Delete(hwnd), WasManaged(hwnd) && SettleSoon()))
     HookWinEvents([EVENT_OBJECT_HIDE], (event, hwnd, idObject) => idObject = OBJID_WINDOW && IsManaged(hwnd) && SettleSoon())
     HookWinEvents([EVENT_OBJECT_SHOW], (event, hwnd, idObject) => idObject = OBJID_WINDOW && IsTopLevel(hwnd)
         && SetTimer(Shown.Bind(hwnd), -NEW_WINDOW_DELAY_MS))
