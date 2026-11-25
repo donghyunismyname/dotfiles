@@ -15,6 +15,10 @@ StartEvents() {
     HookWinEvents([EVENT_OBJECT_DESTROY], (event, hwnd, idObject) => idObject = OBJID_WINDOW
         && (own.Has(hwnd) && own.Delete(hwnd), WasManaged(hwnd) && SettleSoon()))
     HookWinEvents([EVENT_OBJECT_HIDE], (event, hwnd, idObject) => idObject = OBJID_WINDOW && IsManaged(hwnd) && SettleSoon())
+    ; Cloaked (a closed UWP app, another virtual desktop), a window is out of play like a hidden one, and
+    ; uncloaked it comes back by its claims, not on top of whatever took its pane meanwhile.
+    HookWinEvents([EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED], (event, hwnd, idObject) => idObject = OBJID_WINDOW
+        && IsManaged(hwnd) && SettleSoon())
     HookWinEvents([EVENT_OBJECT_SHOW], (event, hwnd, idObject) => idObject = OBJID_WINDOW && IsTopLevel(hwnd)
         && SetTimer(Shown.Bind(hwnd), -NEW_WINDOW_DELAY_MS))
     HookWinEvents([EVENT_SYSTEM_MOVESIZEEND], (event, hwnd, idObject) => !IsOwn(hwnd) && Soon(LeaveGrid.Bind(hwnd)))
