@@ -84,6 +84,7 @@ PREVIEW_ALPHA := 150
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 CoordMode("Mouse", "Screen")  ; gesture start and end are compared across windows
 A_IconTip := "panes"
+ProcessSetPriority("High")  ; so mouse buttons are handled promptly while the CPU is busy
 StartMouse()
 StartRocker()
 StartBorder()

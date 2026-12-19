@@ -12,6 +12,7 @@ Persistent
 ; physical key event is seen in order and a held-back key can be sent before the key that came after it.
 
 A_IconTip := "keyboard"
+ProcessSetPriority("High")  ; every key press waits for the hook, so it must run promptly while the CPU is busy
 module := DllCall("GetModuleHandle", "ptr", 0, "ptr")
 keyboardHook := DllCall("SetWindowsHookEx", "int", 13, "ptr", CallbackCreate(KeyboardProc), "ptr", module, "uint", 0, "ptr")  ; WH_KEYBOARD_LL
 OnExit(Cleanup)
