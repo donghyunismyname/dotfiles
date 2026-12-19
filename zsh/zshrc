@@ -25,7 +25,8 @@ fi
 # symlink to SSH_AUTH_SOCK, and linking back to it makes a loop.
 if [[ -n "$SSH_CONNECTION" ]]; then
     [[ -S "$SSH_AUTH_SOCK" && ! -L "$SSH_AUTH_SOCK" ]] && ln -sf "$SSH_AUTH_SOCK" "$HOME/.ssh/dotfiles-agent.sock"
-    export SSH_AUTH_SOCK="$HOME/.ssh/dotfiles-agent.sock"
+    # Only tmux shells outlive their connection; others keep the socket sshd gave them.
+    [[ -n "$TMUX" ]] && export SSH_AUTH_SOCK="$HOME/.ssh/dotfiles-agent.sock"
 fi
 
 
