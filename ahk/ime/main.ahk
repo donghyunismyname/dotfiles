@@ -20,6 +20,7 @@ EMPTY_LINE_H := 24        ; px; an empty field has no text to measure a line by
 ; Work in physical pixels on every monitor, even with mixed display scaling.
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 A_IconTip := "ime"
+ProcessSetPriority("High")  ; so the box keeps up with the caret while the CPU is busy
 caretTip := ImeTip()
 imeMode := -1  ; 1 Hangul, 0 English, -1 not seen yet
 ; Chromium's text inserted / removed events are left out: they come from any text that changes, such as

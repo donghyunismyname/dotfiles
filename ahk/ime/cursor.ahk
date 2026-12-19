@@ -15,6 +15,7 @@ TIP_DY := 24
 ; Work in physical pixels on every monitor, even with mixed display scaling.
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 A_IconTip := "ime cursor"
+ProcessSetPriority("High")  ; so the box keeps up with the cursor while the CPU is busy
 DetectHiddenWindows(true), SetTitleMatchMode(2)
 tip := ImeTip()
 SetTimer(Follow, POLL_MS)
