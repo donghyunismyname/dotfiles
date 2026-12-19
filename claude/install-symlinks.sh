@@ -4,11 +4,34 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# ~/.claude/CLAUDE.md is a regular file that imports the shared one, not a symlink to it:
+# this repository is public, so notes private to one computer go below the import line.
+SHARED="$DIR/CLAUDE.md"
+LOCAL="$HOME/.claude/CLAUDE.md"
+# Claude Code on Windows needs C:/..., not Git Bash's /c/...
+if command -v cygpath >/dev/null; then
+    IMPORT="@$(cygpath -m "$SHARED")"
+else
+    IMPORT="@$SHARED"
+fi
+
+if [ -L "$LOCAL" ] && [ "$LOCAL" -ef "$SHARED" ]; then
+    rm "$LOCAL"
+fi
+if [ ! -e "$LOCAL" ]; then
+    mkdir -p "$(dirname "$LOCAL")"
+    echo "$IMPORT" > "$LOCAL"
+    echo "  $LOCAL imports $SHARED"
+elif ! tr -d '\r' < "$LOCAL" | grep -qxF "$IMPORT"; then
+    REST="$(cat "$LOCAL")"
+    printf '%s\n\n%s\n' "$IMPORT" "$REST" > "$LOCAL"
+    echo "  $LOCAL now imports $SHARED, the rest is kept"
+fi
+
 # Define symlinks as "source:target" pairs
 SYMLINKS="
 skills/discuss:$HOME/.claude/skills/discuss
 skills/terms:$HOME/.claude/skills/terms
-CLAUDE.md:$HOME/.claude/CLAUDE.md
 "
 
 # Categorize each symlink
