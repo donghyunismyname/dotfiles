@@ -92,11 +92,14 @@ compinit -u
 # Source the init script a tool prints (`zoxide init zsh`, ...), cached until
 # the tool's binary changes. A process spawn costs ~50ms on MSYS2, and these
 # would otherwise run on every shell start. Delete ~/.cache/zsh to regenerate.
+# The cache name holds the resolved path: Homebrew keeps the build time as mtime,
+# so an upgraded binary can look older than the cache of the removed version.
 _cached_init() {
-    local bin=${commands[$1]} cache=$HOME/.cache/zsh/$1.zsh
+    local bin=${commands[$1]} dir=$HOME/.cache/zsh
     [[ -n $bin ]] || return 0
+    local cache=$dir/$1${${bin:A}//\//%}.zsh
     if [[ ! -s $cache || $cache -ot $bin ]]; then
-        mkdir -p ${cache:h}
+        mkdir -p $dir
         "$@" >| $cache 2>/dev/null
     fi
     source $cache
